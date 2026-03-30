@@ -1,0 +1,71 @@
+import streamlit as st
+import random
+
+# --- YOUR ORIGINAL LOGIC (Modified for Streamlit) ---
+
+def create_question(movie):
+    # Replaces letters with '*' but keeps spaces
+    return "".join([' ' if c == ' ' else '*' for c in movie])
+
+def unlock(qn, movie, letter):
+    ref = list(movie)
+    qn_list = list(qn)
+    temp = []
+    for i in range(len(ref)):
+        # If it's a space or the guessed letter, reveal it
+        if ref[i] == ' ' or ref[i].lower() == letter.lower():
+            temp.append(ref[i])
+        else:
+            # Keep existing revealed letters or the '*'
+            temp.append(qn_list[i])
+    return "".join(temp)
+
+# --- STREAMLIT INTERFACE ---
+
+st.title("🎬 Movie Guessing Game")
+
+# Initialize game state so variables don't reset on every click
+if 'movie' not in st.session_state:
+    # Example movie list - you can expand this!
+    movies = ["dangal", "dhurandher", "golmaal", "vikram vedha","sanju","bahubali","om shanti om","kabhi alvida na kahena",the diplomant","dhamaal"]
+    st.session_state.movie = random.choice(movies)
+    st.session_state.qn = create_question(st.session_state.movie)
+    st.session_state.turn = 1
+    st.session_state.winner = None
+
+# Display the current puzzle
+st.header(f"Current Movie: `{st.session_state.qn}`")
+
+if not st.session_state.winner:
+    st.write(f"### Player {st.session_state.turn}'s Turn")
+    
+    # Input for the guess
+    guess = st.text_input("Enter a letter or the full movie name:", key="guess_input").lower()
+    
+    if st.button("Submit Guess"):
+        if guess:
+            # Update the question state
+            new_qn = unlock(st.session_state.qn, st.session_state.movie, guess)
+            
+            if new_qn == st.session_state.qn:
+                st.error("Wrong guess or already revealed!")
+            else:
+                st.success("Good job!")
+                st.session_state.qn = new_qn
+            
+            # Check for win
+            if '*' not in st.session_state.qn:
+                st.session_state.winner = st.session_state.turn
+            else:
+                # Switch turns
+                st.session_state.turn = 2 if st.session_state.turn == 1 else 1
+            
+            # Rerun to update the UI
+            st.rerun()
+else:
+    st.balloons()
+    st.success(f"Player {st.session_state.winner} Wins! The movie was: {st.session_state.movie}")
+    if st.button("Play Again"):
+        for key in list(st.session_state.keys()):
+            del st.session_state[key]
+        st.rerun()
